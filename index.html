@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearATS — Free ATS Resume Checker &amp; CV Audit</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Client-Side Document Parsers: PDF.js & Mammoth.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900 min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER / NAVBAR ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <a href="#" id="brandHomeLink" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-lg font-extrabold tracking-tight text-slate-900">Clear<span class="text-indigo-600">ATS</span></span>
+          <span class="hidden sm:inline-block ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Free Checker</span>
+        </div>
+      </a>
+
+      <!-- Privacy Trust Badge & Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-medium">
+          <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+          <span>100% Private &bull; Processed Locally in Your Browser</span>
+        </div>
+
+        <button type="button" id="headerWipeBtn" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+          </svg>
+          <span>Wipe Data</span>
+        </button>
+
+        <button type="button" id="headerUpgradeBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-all cursor-pointer">
+          <span>Tailor My CV</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== GLOBAL TOAST / MESSAGE BANNER ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+    <!-- HERO SECTION -->
+    <section id="heroSection" class="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-4">
+        <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+        Instant 6-Point Enterprise ATS Simulation
+      </div>
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+        Will Your Resume Pass the <span class="text-indigo-600">ATS Filter?</span>
+      </h1>
+      <p class="mt-3 sm:mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
+        Upload your CV to get an instant ATS compatibility score, uncover hidden formatting traps, and see exactly where to strengthen your resume &mdash; 100% free and private.
+      </p>
+      <!-- Mobile Privacy Badge -->
+      <div class="mt-4 inline-flex md:hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+        <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        </svg>
+        <span>100% Private &bull; Processed Locally in Your Browser</span>
+      </div>
+    </section>
+
+    <!-- ==================== INPUT CARD ==================== -->
+    <section id="inputSection" class="max-w-4xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <!-- Input Tabs & Sample Button -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 pt-4 pb-3 border-b border-slate-100 bg-slate-50/60">
+          <div class="inline-flex p-1 rounded-xl bg-slate-200/70 self-start">
+            <button type="button" id="tabUploadBtn" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all cursor-pointer">
+              Upload Resume (PDF, DOCX, TXT)
+            </button>
+            <button type="button" id="tabPasteBtn" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+              Paste Resume Text
+            </button>
+          </div>
+
+          <button type="button" id="trySampleBtn" class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+            <span>Try Sample CV</span>
+          </button>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-5">
+          <!-- INLINE ALERT BOX (For Validation / Scanned PDF Warnings) -->
+          <div id="inputAlertBox" class="hidden rounded-xl p-4 border text-sm flex items-start gap-3">
+            <div id="inputAlertIcon" class="shrink-0 mt-0.5"></div>
+            <div class="flex-1">
+              <h4 id="inputAlertTitle" class="font-bold"></h4>
+              <p id="inputAlertMsg" class="mt-0.5 text-xs sm:text-sm leading-relaxed"></p>
+            </div>
+            <button type="button" id="closeInputAlertBtn" class="text-current opacity-60 hover:opacity-100 p-1 rounded-lg cursor-pointer" aria-label="Dismiss alert">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- TAB 1: FILE UPLOAD -->
+          <div id="uploadPanel">
+            <div id="dropZone" class="relative border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl p-6 sm:p-10 text-center transition-all cursor-pointer">
+              <input type="file" id="fileInput" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="hidden" />
+              <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 mx-auto flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+              </div>
+              <p class="text-sm sm:text-base font-semibold text-slate-800">
+                Drag &amp; drop your resume here, or <span class="text-indigo-600 underline decoration-indigo-300 underline-offset-2">browse files</span>
+              </p>
+              <p class="mt-1.5 text-xs text-slate-500">
+                Supports <span class="font-semibold text-slate-700">.PDF, .DOCX, .TXT</span> &bull; Max file size <span class="font-semibold text-slate-700">5 MB</span>
+              </p>
+              <div class="mt-3 inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/70">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                </svg>
+                <span>Zero server uploads &mdash; parsed 100% locally in your browser</span>
+              </div>
+            </div>
+
+            <!-- Selected File Pill -->
+            <div id="selectedFileCard" class="hidden mt-3 flex items-center justify-between gap-3 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <p id="selectedFileName" class="text-sm font-semibold text-slate-900 truncate"></p>
+                  <p id="selectedFileMeta" class="text-xs text-slate-600"></p>
+                </div>
+              </div>
+              <button type="button" id="removeFileBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer shrink-0">
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 2: PASTE TEXT -->
+          <div id="pastePanel" class="hidden">
+            <label for="pasteResumeTextarea" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+              Paste Your Full Resume Text
+            </label>
+            <textarea id="pasteResumeTextarea" rows="9" placeholder="Paste your resume text here (Name, Contact, Summary, Experience, Skills, Education)..." class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 p-3.5 text-sm text-slate-800 placeholder:text-slate-400 transition-all resize-y"></textarea>
+          </div>
+
+          <!-- COLLAPSIBLE OPTIONAL JOB DESCRIPTION -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <button type="button" id="toggleJdBtn" class="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100/80 transition-colors text-left cursor-pointer">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <span class="text-sm font-semibold text-slate-800">Target Job Description <span class="text-slate-500 font-normal">(Optional &mdash; Unlocks Keyword Match)</span></span>
+              </div>
+              <svg id="jdChevron" class="w-4 h-4 text-slate-500 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+              </svg>
+            </button>
+            <div id="jdContainer" class="hidden p-4 bg-white border-t border-slate-200">
+              <textarea id="jdTextarea" rows="5" placeholder="Paste the job description you are applying for to calculate your exact keyword match rate and see missing skills..." class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 p-3 text-sm text-slate-800 placeholder:text-slate-400 transition-all resize-y"></textarea>
+            </div>
+          </div>
+
+          <!-- PRIMARY CTA ROW -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+              </svg>
+              <span>No signup or credit card required.</span>
+            </p>
+            <button type="button" id="scanBtn" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm sm:text-base font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] shadow-md shadow-indigo-200 transition-all cursor-pointer">
+              <svg id="scanBtnSpinner" class="hidden w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span id="scanBtnText">Scan My CV for Free</span>
+              <svg id="scanBtnArrow" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RESULTS DASHBOARD (HIDDEN UNTIL SCAN) ==================== -->
+    <section id="resultsSection" class="hidden mt-8 space-y-6">
+
+      <!-- TOP OVERVIEW CARD -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+        <div class="flex flex-col lg:flex-row items-center gap-6 lg:gap-10">
+          <!-- Animated Circular SVG Score Ring -->
+          <div class="relative w-40 h-40 shrink-0 flex items-center justify-center">
+            <svg class="w-40 h-40 -rotate-90" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#e2e8f0" stroke-width="10" />
+              <circle id="scoreRingCircle" cx="60" cy="60" r="52" fill="none" stroke="#4f46e5" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73" class="transition-all duration-1000 ease-out" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span id="scoreNumber" class="text-4xl font-extrabold text-slate-900 leading-none">0</span>
+              <span class="text-xs font-semibold text-slate-500 mt-1">out of 100</span>
+            </div>
+          </div>
+
+          <!-- Summary & Quick Stats -->
+          <div class="flex-1 w-full text-center lg:text-left">
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+              <span id="scoreTierBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"></span>
+              <span id="scannedSourceBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600"></span>
+            </div>
+            <h2 id="scoreHeadline" class="mt-2.5 text-xl sm:text-2xl font-extrabold text-slate-900"></h2>
+            <p id="scoreSubtext" class="mt-1 text-sm text-slate-600 max-w-2xl"></p>
+
+            <!-- 4 Quick Stats -->
+            <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-left">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Word Count</p>
+                <p id="statWordCount" class="mt-0.5 text-lg font-bold text-slate-900">0</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-left">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Metrics Found</p>
+                <p id="statMetricsCount" class="mt-0.5 text-lg font-bold text-slate-900">0</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-left">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sections</p>
+                <p id="statSectionsCount" class="mt-0.5 text-lg font-bold text-slate-900">0/4</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-left">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Keyword Match</p>
+                <p id="statKeywordMatch" class="mt-0.5 text-lg font-bold text-slate-900">N/A</p>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-5 flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+              <button type="button" id="downloadReportBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                <span>Download Free Audit Report (.txt)</span>
+              </button>
+              <button type="button" id="scanAnotherBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition-colors cursor-pointer">
+                <span>Scan Another CV</span>
+              </button>
+              <button type="button" id="resultsWipeBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer">
+                <span>Clear &amp; Wipe Data</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-CATEGORY SCORE BREAKDOWN -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-4">6-Category ATS Score Breakdown</h3>
+        <div id="categoryBreakdownGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- KEYWORD MATCH PANEL (Shown when JD is provided, or prompt if absent) -->
+      <div id="keywordMatchCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Keyword &amp; Skills Alignment</h3>
+            <p id="keywordMatchSubtitle" class="text-xs sm:text-sm text-slate-600"></p>
+          </div>
+          <span id="keywordMatchBadge" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+        <div id="keywordMatchBody"></div>
+      </div>
+
+      <!-- WHERE YOUR CV NEEDS STRENGTHENING -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Where Your CV Needs Strengthening</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Actionable diagnostics prioritized by ATS rejection impact.</p>
+          </div>
+          <!-- Diagnostic Filter Tabs -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 self-start">
+            <button type="button" data-diag-tab="all" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm cursor-pointer">All</button>
+            <button type="button" data-diag-tab="critical" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-white/60 cursor-pointer">Critical (<span id="countCritical">0</span>)</button>
+            <button type="button" data-diag-tab="warning" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-700 hover:bg-white/60 cursor-pointer">Improve (<span id="countWarning">0</span>)</button>
+            <button type="button" data-diag-tab="passed" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 hover:bg-white/60 cursor-pointer">Passed (<span id="countPassed">0</span>)</button>
+          </div>
+        </div>
+
+        <div id="diagnosticsList" class="space-y-3"></div>
+      </div>
+
+      <!-- COLLAPSIBLE ATS RAW PARSER VIEW -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <button type="button" id="toggleRawParserBtn" class="w-full flex items-center justify-between px-5 py-4 bg-slate-50 hover:bg-slate-100/80 transition-colors text-left cursor-pointer">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">ATS Raw Parser View</h3>
+            <p class="text-xs text-slate-500">Inspect the exact plain text extracted from your resume to spot scrambled columns or tables.</p>
+          </div>
+          <svg id="rawParserChevron" class="w-5 h-5 text-slate-500 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+          </svg>
+        </button>
+        <div id="rawParserBody" class="hidden p-5 border-t border-slate-200 bg-slate-900 text-slate-200">
+          <pre id="rawParserText" class="text-xs font-mono whitespace-pre-wrap break-words max-h-80 overflow-y-auto leading-relaxed"></pre>
+        </div>
+      </div>
+
+      <!-- ==================== PREMIUM CV TAILORING UPSELL FUNNEL ==================== -->
+      <div id="premiumUpsellSection" class="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 shadow-xl border border-indigo-800/50">
+        <div class="max-w-3xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+            Premium Done-For-You Service
+          </span>
+          <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Want Us to Fix &amp; Tailor Your CV for Your Target Role?
+          </h2>
+          <p class="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">
+            Don&rsquo;t spend hours guessing what recruiters want. Our CV specialists will rewrite, restructure, and keyword-optimize your resume so you land more interviews fast.
+          </p>
+        </div>
+
+        <!-- Locked/Blurred Premium Deliverables Preview -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="relative rounded-2xl bg-white/5 border border-white/10 p-4 overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-indigo-300">Deliverable 1</span>
+              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+            </div>
+            <h4 class="text-sm font-bold text-white">Full Single-Column ATS Rewrite</h4>
+            <p class="mt-1.5 text-xs text-slate-300 blur-[3px] select-none">Clean recruiter-tested DOCX &amp; PDF layout engineered for 100% parseability.</p>
+          </div>
+          <div class="relative rounded-2xl bg-white/5 border border-white/10 p-4 overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-indigo-300">Deliverable 2</span>
+              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+            </div>
+            <h4 class="text-sm font-bold text-white">Job-Specific Keyword Injection</h4>
+            <p class="mt-1.5 text-xs text-slate-300 blur-[3px] select-none">Natural integration of missing role keywords to pass automated shortlisting.</p>
+          </div>
+          <div class="relative rounded-2xl bg-white/5 border border-white/10 p-4 overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-indigo-300">Deliverable 3</span>
+              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+            </div>
+            <h4 class="text-sm font-bold text-white">Quantified Achievement Upgrades</h4>
+            <p class="mt-1.5 text-xs text-slate-300 blur-[3px] select-none">Transform passive duties into measurable, KPI-driven impact statements.</p>
+          </div>
+          <div class="relative rounded-2xl bg-white/5 border border-white/10 p-4 overflow-hidden">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-emerald-300">Guarantee</span>
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </div>
+            <h4 class="text-sm font-bold text-white">ATS Score 85+ Guarantee</h4>
+            <p class="mt-1.5 text-xs text-slate-300 blur-[3px] select-none">Verified 85+ score across ClearATS and major enterprise ATS parsers.</p>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Comparison -->
+        <div class="mt-7 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-5">
+            <div class="flex items-center justify-between">
+              <h4 class="text-base font-bold text-white">Free ATS Checker</h4>
+              <span class="text-lg font-extrabold text-slate-300">$0</span>
+            </div>
+            <ul class="mt-3 space-y-2 text-xs sm:text-sm text-slate-300">
+              <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">&#10003;</span> Instant 0&ndash;100 ATS Score</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">&#10003;</span> 6-Category Diagnostic Audit</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">&#10003;</span> Missing Keyword Detection</li>
+              <li class="flex items-center gap-2 text-slate-500"><span>&times;</span> Done-for-you CV Rewrite &amp; Formatting</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl bg-indigo-600/25 border border-indigo-400/50 p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h4 class="text-base font-bold text-white">Premium Tailored CV Package</h4>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-900">Most Popular</span>
+              </div>
+              <ul class="mt-3 space-y-2 text-xs sm:text-sm text-indigo-100">
+                <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">&#10003;</span> Full Single-Column ATS Rewrite (DOCX + PDF)</li>
+                <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">&#10003;</span> Target Job Keyword Injection &amp; Bullet Upgrades</li>
+                <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">&#10003;</span> 48-Hour Delivery + 85+ ATS Score Guarantee</li>
+              </ul>
+            </div>
+            <button type="button" id="openPremiumModalBtn" class="mt-5 w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-slate-900 bg-white hover:bg-indigo-50 shadow-lg transition-all cursor-pointer">
+              <span>Upgrade to Premium CV Tailoring</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PREMIUM LEAD-CAPTURE MODAL ==================== -->
+  <div id="premiumModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+      <div class="flex items-center justify-between px-6 py-4 bg-slate-900 text-white">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold">Request Premium CV Tailoring</h3>
+          <p class="text-xs text-slate-300">We&rsquo;ll attach your ATS score &amp; top weaknesses automatically.</p>
+        </div>
+        <button type="button" id="closePremiumModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Form -->
+      <form id="premiumLeadForm" class="p-6 space-y-4">
+        <div>
+          <label for="leadName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+          <input type="text" id="leadName" required placeholder="e.g., Sarah Ahmed" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+        </div>
+        <div>
+          <label for="leadRole" class="block text-xs font-semibold text-slate-700 mb-1">Target Job Role *</label>
+          <input type="text" id="leadRole" required placeholder="e.g., Senior Financial Analyst" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+        </div>
+        <div>
+          <label for="leadContact" class="block text-xs font-semibold text-slate-700 mb-1">Email or WhatsApp Number *</label>
+          <input type="text" id="leadContact" required placeholder="e.g., sarah@email.com or +971 50 123 4567" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none" />
+        </div>
+        <div>
+          <label for="leadNotes" class="block text-xs font-semibold text-slate-700 mb-1">Target Job Link or Notes (Optional)</label>
+          <textarea id="leadNotes" rows="2" placeholder="Paste job URL or mention urgency / target country..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md transition-colors cursor-pointer">
+          Generate Tailoring Request
+        </button>
+      </form>
+
+      <!-- Generated Summary & Send Actions -->
+      <div id="premiumLeadSuccess" class="hidden p-6 space-y-4">
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs sm:text-sm text-emerald-800">
+          <strong class="font-bold">Request Ready!</strong> Choose how you want to send your CV tailoring brief to our team:
+        </div>
+        <pre id="leadSummaryPreview" class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs font-mono text-slate-700 whitespace-pre-wrap max-h-48 overflow-y-auto"></pre>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <a id="sendWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors">
+            <span>Send via WhatsApp</span>
+          </a>
+          <a id="sendEmailLink" href="#" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">
+            <span>Send via Email</span>
+          </a>
+        </div>
+        <button type="button" id="copyLeadBtn" class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+          Copy Request Details
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="mt-16 border-t border-slate-200 bg-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="max-w-2xl">
+        <p class="text-xs font-bold text-slate-800">ClearATS &mdash; Privacy-First ATS Resume Checker</p>
+        <p class="mt-1 text-xs text-slate-500 leading-relaxed">
+          <strong>Transparency Disclaimer:</strong> ClearATS simulates common enterprise Applicant Tracking System (ATS) parsing rules including format safety, section structure, readability, keyword alignment, and quantifiable impact. All document parsing happens 100% locally in your browser; no resume files are uploaded to or stored on any server.
+        </p>
+      </div>
+      <p class="text-xs text-slate-400 shrink-0">&copy; 2026 ClearATS. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // Configure PDF.js worker from CDNJS
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      // Configurable owner contact details for Premium CV Tailoring leads
+      const OWNER_CONFIG = {
+        whatsappNumber: '971500000000', // Replace with your WhatsApp business number (no +)
+        email: 'tailor@clearats.example.com', // Replace with your business email
+      };
+
+      // Application State
+      const state = {
+        activeTab: 'upload', // 'upload' | 'paste'
+        selectedFile: null,
+        extractedText: '',
+        sourceLabel: '',
+        isScannedPdf: false,
+        lastAudit: null,
+        activeDiagTab: 'all',
+      };
+
+      // DOM References
+      const els = {
+        tabUploadBtn: document.getElementById('tabUploadBtn'),
+        tabPasteBtn: document.getElementById('tabPasteBtn'),
+        uploadPanel: document.getElementById('uploadPanel'),
+        pastePanel: document.getElementById('pastePanel'),
+        dropZone: document.getElementById('dropZone'),
+        fileInput: document.getElementById('fileInput'),
+        selectedFileCard: document.getElementById('selectedFileCard'),
+        selectedFileName: document.getElementById('selectedFileName'),
+        selectedFileMeta: document.getElementById('selectedFileMeta'),
+        removeFileBtn: document.getElementById('removeFileBtn'),
+        pasteResumeTextarea: document.getElementById('pasteResumeTextarea'),
+        trySampleBtn: document.getElementById('trySampleBtn'),
+        toggleJdBtn: document.getElementById('toggleJdBtn'),
+        jdChevron: document.getElementById('jdChevron'),
+        jdContainer: document.getElementById('jdContainer'),
+        jdTextarea: document.getElementById('jdTextarea'),
+        scanBtn: document.getElementById('scanBtn'),
+        scanBtnSpinner: document.getElementById('scanBtnSpinner'),
+        scanBtnText: document.getElementById('scanBtnText'),
+        scanBtnArrow: document.getElementById('scanBtnArrow'),
+        inputAlertBox: document.getElementById('inputAlertBox'),
+        inputAlertIcon: document.getElementById('inputAlertIcon'),
+        inputAlertTitle: document.getElementById('inputAlertTitle'),
+        inputAlertMsg: document.getElementById('inputAlertMsg'),
+        closeInputAlertBtn: document.getElementById('closeInputAlertBtn'),
+        resultsSection: document.getElementById('resultsSection'),
+        scoreRingCircle: document.getElementById('scoreRingCircle'),
+        scoreNumber: document.getElementById('scoreNumber'),
+        scoreTierBadge: document.getElementById('scoreTierBadge'),
+        scannedSourceBadge: document.getElementById('scannedSourceBadge'),
+        scoreHeadline: document.getElementById('scoreHeadline'),
+        scoreSubtext: document.getElementById('scoreSubtext'),
+        statWordCount: document.getElementById('statWordCount'),
+        statMetricsCount: document.getElementById('statMetricsCount'),
+        statSectionsCount: document.getElementById('statSectionsCount'),
+        statKeywordMatch: document.getElementById('statKeywordMatch'),
+        categoryBreakdownGrid: document.getElementById('categoryBreakdownGrid'),
+        keywordMatchSubtitle: document.getElementById('keywordMatchSubtitle'),
+        keywordMatchBadge: document.getElementById('keywordMatchBadge'),
+        keywordMatchBody: document.getElementById('keywordMatchBody'),
+        diagnosticsList: document.getElementById('diagnosticsList'),
+        countCritical: document.getElementById('countCritical'),
+        countWarning: document.getElementById('countWarning'),
+        countPassed: document.getElementById('countPassed'),
+        toggleRawParserBtn: document.getElementById('toggleRawParserBtn'),
+        rawParserChevron: document.getElementById('rawParserChevron'),
+        rawParserBody: document.getElementById('rawParserBody'),
+        rawParserText: document.getElementById('rawParserText'),
+        downloadReportBtn: document.getElementById('downloadReportBtn'),
+        scanAnotherBtn: document.getElementById('scanAnotherBtn'),
+        resultsWipeBtn: document.getElementById('resultsWipeBtn'),
+        headerWipeBtn: document.getElementById('headerWipeBtn'),
+        headerUpgradeBtn: document.getElementById('headerUpgradeBtn'),
+        openPremiumModalBtn: document.getElementById('openPremiumModalBtn'),
+        premiumModal: document.getElementById('premiumModal'),
+        closePremiumModalBtn: document.getElementById('closePremiumModalBtn'),
+        premiumLeadForm: document.getElementById('premiumLeadForm'),
+        premiumLeadSuccess: document.getElementById('premiumLeadSuccess'),
+        leadName: document.getElementById('leadName'),
+        leadRole: document.getElementById('leadRole'),
+        leadContact: document.getElementById('leadContact'),
+        leadNotes: document.getElementById('leadNotes'),
+        leadSummaryPreview: document.getElementById('leadSummaryPreview'),
+        sendWhatsappLink: document.getElementById('sendWhatsappLink'),
+        sendEmailLink: document.getElementById('sendEmailLink'),
+        copyLeadBtn: document.getElementById('copyLeadBtn'),
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      // ==================== SECURITY HELPERS ====================
+      function escapeHtml(str) {
+        if (typeof str !== 'string') return '';
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-slate-900 text-white',
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function showInputAlert(title, message, variant = 'error') {
+        const styles = {
+          error: 'bg-rose-50 border-rose-200 text-rose-800',
+          warning: 'bg-amber-50 border-amber-200 text-amber-800',
+          info: 'bg-indigo-50 border-indigo-200 text-indigo-800',
+        };
+        els.inputAlertBox.className = `rounded-xl p-4 border text-sm flex items-start gap-3 ${styles[variant] || styles.error}`;
+        els.inputAlertIcon.innerHTML =
+          variant === 'error'
+            ? '<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>'
+            : '<svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>';
+        els.inputAlertTitle.textContent = title;
+        els.inputAlertMsg.textContent = message;
+        els.inputAlertBox.classList.remove('hidden');
+      }
+
+      function hideInputAlert() {
+        els.inputAlertBox.classList.add('hidden');
+      }
+
+      // ==================== TAB & UI CONTROLS ====================
+      function switchTab(tab) {
+        state.activeTab = tab;
+        hideInputAlert();
+        if (tab === 'upload') {
+          els.tabUploadBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all cursor-pointer';
+          els.tabPasteBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+          els.uploadPanel.classList.remove('hidden');
+          els.pastePanel.classList.add('hidden');
+        } else {
+          els.tabPasteBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm transition-all cursor-pointer';
+          els.tabUploadBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+          els.pastePanel.classList.remove('hidden');
+          els.uploadPanel.classList.add('hidden');
+        }
+      }
+
+      els.tabUploadBtn.addEventListener('click', () => switchTab('upload'));
+      els.tabPasteBtn.addEventListener('click', () => switchTab('paste'));
+      els.closeInputAlertBtn.addEventListener('click', hideInputAlert);
+
+      els.toggleJdBtn.addEventListener('click', () => {
+        els.jdContainer.classList.toggle('hidden');
+        els.jdChevron.classList.toggle('rotate-180');
+      });
+
+      els.toggleRawParserBtn.addEventListener('click', () => {
+        els.rawParserBody.classList.toggle('hidden');
+        els.rawParserChevron.classList.toggle('rotate-180');
+      });
+
+      // ==================== FILE VALIDATION & PARSING ====================
+      const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+      const ALLOWED_EXTS = ['pdf', 'docx', 'txt'];
+
+      function validateAndSelectFile(file) {
+        hideInputAlert();
+        if (!file) return;
+
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (!ALLOWED_EXTS.includes(ext)) {
+          showInputAlert(
+            'Unsupported File Format',
+            `".${ext || 'unknown'}" files are not supported. Please upload a .PDF, .DOCX, or .TXT resume.`
+          );
+          return;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+          showInputAlert(
+            'File Too Large (Max 5 MB)',
+            `Your file is ${(file.size / (1024 * 1024)).toFixed(2)} MB. Please compress it under 5 MB or paste your resume text.`
+          );
+          return;
+        }
+
+        state.selectedFile = file;
+        els.selectedFileName.textContent = file.name;
+        els.selectedFileMeta.textContent = `${ext.toUpperCase()} • ${(file.size / 1024).toFixed(1)} KB • Ready for local scan`;
+        els.selectedFileCard.classList.remove('hidden');
+      }
+
+      els.dropZone.addEventListener('click', () => els.fileInput.click());
+      els.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          validateAndSelectFile(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        els.dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          els.dropZone.classList.add('border-indigo-500', 'bg-indigo-50/50');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        els.dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          els.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+        });
+      });
+
+      els.dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) validateAndSelectFile(file);
+      });
+
+      els.removeFileBtn.addEventListener('click', () => {
+        state.selectedFile = null;
+        els.fileInput.value = '';
+        els.selectedFileCard.classList.add('hidden');
+        hideInputAlert();
+      });
+
+      async function extractTextFromFile(file) {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+        if (ext === 'txt') {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('Failed to read TXT file.'));
+            reader.readAsText(file);
+          });
+        }
+
+        if (ext === 'docx') {
+          if (!window.mammoth) throw new Error('DOCX parser library failed to load.');
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await window.mammoth.extractRawText({ arrayBuffer });
+          return result.value || '';
+        }
+
+        if (ext === 'pdf') {
+          if (!window.pdfjsLib) throw new Error('PDF parser library failed to load.');
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          let fullText = '';
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            const pageStr = content.items.map((item) => item.str).join(' ');
+            fullText += pageStr + '\n';
+          }
+          return fullText;
+        }
+
+        throw new Error('Unsupported file format.');
+      }
+
+      // ==================== SAMPLE CV & JD ====================
+      const SAMPLE_CV = `ALEXANDER REED
+alex.reed@email.com | +971 50 442 8819
+
+OBJECTIVE
+I am a hardworking and dedicated team player looking for a challenging Operations & Finance role where I can utilize my skills and grow professionally.
+
+WORK EXPERIENCE
+Operations Coordinator | Horizon Trading LLC | 2022 - Present
+- Responsible for daily vendor invoices and tracking shipments.
+- Duties included helping with monthly budget spreadsheets and answering client emails.
+- Worked on inventory checks and assisted the warehouse team with stock counts.
+- Helped with preparing weekly status reports for management.
+
+Junior Admin Assistant | Gulf Logistics | 2020 - 2022
+- Responsible for filing documents and data entry in Excel.
+- Assisted senior managers with scheduling meetings and travel bookings.
+- Worked on customer support tickets and resolved basic inquiries.
+
+EDUCATION
+Bachelor of Business Administration | University of Dubai | 2016 - 2020
+
+SKILLS
+Microsoft Excel, Communication, Teamwork, Time Management, Data Entry`;
+
+      const SAMPLE_JD = `We are seeking a detail-oriented Operations & Financial Analyst to join our Dubai team.
+Key Responsibilities:
+- Manage financial reporting, KPI dashboards, and monthly variance analysis using Excel, SQL, and Power BI.
+- Lead ERP reconciliation, vendor negotiation, and supply chain cost optimization initiatives.
+- Automate recurring reporting workflows and present executive forecasts to stakeholders.
+Requirements:
+- 3+ years in operations, finance, or analytics.
+- Strong proficiency in Excel (Pivot Tables, VLOOKUP), Power BI, SQL, SAP/ERP, budgeting, and forecasting.`;
+
+      els.trySampleBtn.addEventListener('click', () => {
+        switchTab('paste');
+        els.pasteResumeTextarea.value = SAMPLE_CV;
+        els.jdTextarea.value = SAMPLE_JD;
+        els.jdContainer.classList.remove('hidden');
+        els.jdChevron.classList.add('rotate-180');
+        showToast('Sample CV & Job Description loaded! Click "Scan My CV for Free".', 'info');
+      });
+
+      // ==================== DETERMINISTIC ATS SCORING ENGINE ====================
+      const STOPWORDS = new Set([
+        'about','above','after','again','against','all','also','and','any','are','as','at','be','because','been','before','being','below','between','both','but','by','can','could','did','do','does','doing','down','during','each','few','for','from','further','had','has','have','having','he','her','here','hers','herself','him','himself','his','how','if','in','into','is','it','its','itself','just','join','key','looking','more','most','must','my','no','nor','not','now','of','off','on','once','only','or','other','our','ours','out','over','own','role','same','seeking','she','should','so','some','such','team','than','that','the','their','theirs','them','themselves','then','there','these','they','this','those','through','to','too','under','until','up','using','very','was','we','were','what','when','where','which','while','who','whom','why','will','with','would','years','you','your','yours','requirements','responsibilities','strong','proficiency'
+      ]);
+
+      const STRONG_VERBS = [
+        'achieved','automated','built','coordinated','created','delivered','designed','developed','directed','drove','engineered','established','executed','expanded','generated','implemented','improved','increased','launched','led','managed','negotiated','optimized','orchestrated','oversaw','pioneered','reconciled','reduced','resolved','restructured','scaled','spearheaded','streamlined','transformed'
+      ];
+
+      const WEAK_PHRASES = [
+        'responsible for','duties included','helped with','worked on','assisted with','hardworking','team player','detail-oriented','go-getter','self-starter','think outside the box'
+      ];
+
+      const HARD_SKILLS_DICT = [
+        'excel','sql','python','javascript','react','power bi','tableau','sap','erp','salesforce','crm','aws','azure','docker','kubernetes','jira','agile','scrum','figma','photoshop','accounting','forecasting','budgeting','reconciliation','seo','sem','google analytics','hubspot','autocad','matlab','java','c++','node.js','typescript','html','css','git','linux','financial modeling','kpi','supply chain','logistics','procurement','audit','compliance'
+      ];
+
+      function runAtsAudit(rawText, jdText, meta = {}) {
+        const text = (rawText || '').trim();
+        const lower = text.toLowerCase();
+        const words = text.split(/\s+/).filter(Boolean);
+        const wordCount = words.length;
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+        const diagnostics = []; // { severity: 'critical'|'warning'|'passed', category, title, detail, fix }
+
+        // ---------- 1. PARSEABILITY & FORMAT SAFETY (20 pts) ----------
+        let parseScore = 20;
+        if (meta.isScannedPdf) {
+          parseScore = 0;
+          diagnostics.push({
+            severity: 'critical',
+            category: 'Parseability',
+            title: 'Scanned / Image-Based PDF Detected',
+            detail: 'Fewer than 50 characters of selectable text were extracted. Enterprise ATS parsers cannot read images.',
+            fix: 'Re-export your resume directly from Word or Google Docs as a text-based PDF or .DOCX file.'
+          });
+        } else {
+          // Word count sweet spot: 350 - 1,000
+          if (wordCount < 200) {
+            parseScore -= 8;
+            diagnostics.push({
+              severity: 'critical',
+              category: 'Parseability',
+              title: `Resume Too Short (${wordCount} words)`,
+              detail: 'Very short resumes lack enough context and keywords to rank in ATS filters.',
+              fix: 'Aim for 400–850 words detailing your measurable achievements, tools, and scope.'
+            });
+          } else if (wordCount < 350 || wordCount > 1100) {
+            parseScore -= 4;
+            diagnostics.push({
+              severity: 'warning',
+              category: 'Parseability',
+              title: `Word Count Outside Sweet Spot (${wordCount} words)`,
+              detail: 'Ideal ATS-friendly resumes sit between 350 and 1,000 words (1–2 pages).',
+              fix: wordCount < 350 ? 'Expand your experience bullets with concrete outcomes and tools.' : 'Trim older or repetitive bullets to keep recruiters focused.'
+            });
+          } else {
+            diagnostics.push({
+              severity: 'passed',
+              category: 'Parseability',
+              title: `Optimal Resume Length (${wordCount} words)`,
+              detail: 'Your word count falls right inside the ideal 350–1,000 word ATS sweet spot.',
+              fix: ''
+            });
+          }
+
+          // Non-ASCII / weird glyph density
+          const nonAsciiMatches = text.match(/[^\x00-\x7F]/g) || [];
+          const nonAsciiRatio = text.length > 0 ? nonAsciiMatches.length / text.length : 0;
+          if (nonAsciiRatio > 0.03) {
+            parseScore -= 5;
+            diagnostics.push({
+              severity: 'warning',
+              category: 'Parseability',
+              title: 'High Symbol / Icon Density Detected',
+              detail: 'Excessive special icons, emojis, or custom glyphs can break older ATS text parsers.',
+              fix: 'Replace graphic icons and custom bullets with standard hyphens (-) or round bullets.'
+            });
+          }
+
+          // Broken single-letter spacing (e.g., "E X P E R I E N C E")
+          if (/\b(?:[A-Za-z]\s){4,}[A-Za-z]\b/.test(text)) {
+            parseScore -= 4;
+            diagnostics.push({
+              severity: 'warning',
+              category: 'Parseability',
+              title: 'Spaced-Out Lettering / Column Artifacts',
+              detail: 'Detected broken single-letter spacing which often indicates multi-column PDF export issues.',
+              fix: 'Use a clean single-column layout without text boxes or letter-spaced headers.'
+            });
+          }
+        }
+        parseScore = Math.max(0, Math.min(20, parseScore));
+
+        // ---------- 2. CONTACT INFO & STANDARD SECTIONS (20 pts) ----------
+        let sectionScore = 0;
+        const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text);
+        const hasPhone = /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)?\d{3,4}[\s.-]?\d{3,4}/.test(text);
+        const hasUrl = /(linkedin\.com|github\.com|portfolio|https?:\/\/)/i.test(text);
+
+        if (hasEmail) sectionScore += 4;
+        else diagnostics.push({ severity: 'critical', category: 'Contact & Sections', title: 'Missing Email Address', detail: 'No valid email address was detected in the parsed text.', fix: 'Place a professional email address in plain text at the top (never inside a header image).' });
+
+        if (hasPhone) sectionScore += 3;
+        else diagnostics.push({ severity: 'warning', category: 'Contact & Sections', title: 'Missing Phone Number', detail: 'Recruiters and ATS profiles expect a reachable phone number.', fix: 'Add your phone number with country code in the top contact bar.' });
+
+        if (hasUrl) sectionScore += 3;
+        else diagnostics.push({ severity: 'warning', category: 'Contact & Sections', title: 'No LinkedIn or Portfolio URL Found', detail: 'Adding a LinkedIn profile increases recruiter trust and verification.', fix: 'Include a clean LinkedIn URL (e.g., linkedin.com/in/yourname) in your contact section.' });
+
+        const sectionChecks = [
+          { name: 'Summary / Profile', regex: /\b(summary|professional summary|profile|objective|about me)\b/i },
+          { name: 'Work Experience', regex: /\b(experience|work experience|employment|work history|professional experience)\b/i },
+          { name: 'Skills', regex: /\b(skills|core competencies|technical skills|competencies|key skills)\b/i },
+          { name: 'Education', regex: /\b(education|academic|qualifications|degrees?)\b/i },
+        ];
+
+        let sectionsDetected = 0;
+        const missingSections = [];
+        sectionChecks.forEach((sec) => {
+          if (sec.regex.test(text)) {
+            sectionsDetected++;
+            sectionScore += 2.5;
+          } else {
+            missingSections.push(sec.name);
+          }
+        });
+        sectionScore = Math.round(Math.min(20, sectionScore));
+
+        if (missingSections.length > 0) {
+          diagnostics.push({
+            severity: missingSections.includes('Work Experience') || missingSections.includes('Skills') ? 'critical' : 'warning',
+            category: 'Contact & Sections',
+            title: `Missing Standard ATS Headings: ${missingSections.join(', ')}`,
+            detail: 'ATS parsers rely on standard section titles to categorize your background.',
+            fix: `Add clear, standard headings for: ${missingSections.join(', ')}.`
+          });
+        } else {
+          diagnostics.push({
+            severity: 'passed',
+            category: 'Contact & Sections',
+            title: 'All 4 Core ATS Sections Detected',
+            detail: 'Summary, Work Experience, Skills, and Education headings were cleanly identified.',
+            fix: ''
+          });
+        }
+
+        // ---------- 3. QUANTIFIABLE IMPACT & METRICS (20 pts) ----------
+        const metricRegex = /(\b\d{1,3}(?:,\d{3})*(?:\.\d+)?\s?%|\b(?:USD|AED|INR|EUR|GBP|\$|€|£)\s?\d+(?:[.,]\d+)?\s?[kKmMbB]?\b|\b\d+(?:\.\d+)?\s?(?:k|M|B)\+?\b|\b\d+\+\s?(?:years|clients|projects|accounts|team|members|users|customers)\b)/gi;
+        const metricMatches = text.match(metricRegex) || [];
+        const metricsCount = metricMatches.length;
+
+        let impactScore = 0;
+        if (metricsCount >= 6) {
+          impactScore = 20;
+          diagnostics.push({
+            severity: 'passed',
+            category: 'Impact & Metrics',
+            title: `Strong Quantifiable Impact (${metricsCount} metrics found)`,
+            detail: 'Your resume effectively uses numbers, percentages, or financial figures to prove results.',
+            fix: ''
+          });
+        } else if (metricsCount >= 3) {
+          impactScore = 13;
+          diagnostics.push({
+            severity: 'warning',
+            category: 'Impact & Metrics',
+            title: `Moderate Metrics Density (${metricsCount} metrics found)`,
+            detail: 'You have some numbers, but top-performing CVs include 6+ quantified achievements.',
+            fix: 'Add percentages, revenue/cost impact, team sizes, or turnaround time reductions to more bullets.'
+          });
+        } else {
+          impactScore = metricsCount * 3;
+          diagnostics.push({
+            severity: 'critical',
+            category: 'Impact & Metrics',
+            title: `Lacks Quantifiable Achievements (${metricsCount} metrics found)`,
+            detail: 'Resumes without numbers read like generic job descriptions and score poorly with hiring managers.',
+            fix: 'Rewrite bullets using the XYZ formula: "Accomplished [X] as measured by [Y] by doing [Z]" (e.g., "Reduced invoice errors by 24%").'
+          });
+        }
+
+        // ---------- 4. ACTION VERBS & PROFESSIONAL TONE (15 pts) ----------
+        const foundStrongVerbs = STRONG_VERBS.filter((v) => new RegExp(`\\b${v}\\b`, 'i').test(text));
+        const foundWeakPhrases = WEAK_PHRASES.filter((p) => lower.includes(p));
+        const firstPersonMatches = text.match(/\b(I|my|me|myself)\b/g) || [];
+
+        let toneScore = 8;
+        toneScore += Math.min(7, foundStrongVerbs.length * 1.5);
+        toneScore -= Math.min(6, foundWeakPhrases.length * 2);
+        if (firstPersonMatches.length >= 2) toneScore -= 3;
+        toneScore = Math.max(0, Math.min(15, Math.round(toneScore)));
+
+        if (foundWeakPhrases.length > 0) {
+          diagnostics.push({
+            severity: 'critical',
+            category: 'Action Verbs & Tone',
+            title: `Passive / Cliché Phrasing Detected (${foundWeakPhrases.length})`,
+            detail: `Found weak phrases: "${foundWeakPhrases.slice(0, 4).join('", "')}".`,
+            fix: 'Replace passive starters with strong action verbs like "Led", "Automated", "Reconciled", or "Streamlined".'
+          });
+        }
+        if (firstPersonMatches.length >= 2) {
+          diagnostics.push({
+            severity: 'warning',
+            category: 'Action Verbs & Tone',
+            title: 'First-Person Pronouns Found ("I", "my", "me")',
+            detail: `Detected ${firstPersonMatches.length} first-person pronouns. Modern ATS resumes use implied first-person.`,
+            fix: 'Remove "I" and "my" and start sentences directly with strong verbs or concise noun phrases.'
+          });
+        }
+        if (foundStrongVerbs.length >= 5 && foundWeakPhrases.length === 0) {
+          diagnostics.push({
+            severity: 'passed',
+            category: 'Action Verbs & Tone',
+            title: `Strong Action-Oriented Language (${foundStrongVerbs.length} power verbs)`,
+            detail: 'Your bullet points lead with decisive, achievement-focused verbs.',
+            fix: ''
+          });
+        }
+
+        // ---------- 5. KEYWORD & SKILLS ALIGNMENT (15 pts) ----------
+        let keywordScore = 0;
+        let keywordMatchPct = null;
+        let matchedKeywords = [];
+        let missingKeywords = [];
+        const hasJd = (jdText || '').trim().length >= 30;
+
+        if (hasJd) {
+          // Extract meaningful tokens & bigrams from JD
+          const jdClean = jdText.toLowerCase().replace(/[^a-z0-9+#.\s-]/g, ' ');
+          const rawTokens = jdClean.split(/\s+/).filter((w) => w.length >= 3 && !STOPWORDS.has(w) && !/^\d+$/.test(w));
+          const freq = {};
+          rawTokens.forEach((t) => {
+            freq[t] = (freq[t] || 0) + 1;
+          });
+          // Also check known multi-word hard skills in JD
+          HARD_SKILLS_DICT.forEach((skill) => {
+            if (jdClean.includes(skill)) freq[skill] = (freq[skill] || 0) + 3;
+          });
+
+          const topKeywords = Object.entries(freq)
+            .sort((a, b) => b[1] - a[1])
+            .map(([k]) => k)
+            .slice(0, 18);
+
+          topKeywords.forEach((kw) => {
+            if (lower.includes(kw)) matchedKeywords.push(kw);
+            else missingKeywords.push(kw);
+          });
+
+          keywordMatchPct = topKeywords.length > 0 ? Math.round((matchedKeywords.length / topKeywords.length) * 100) : 0;
+          keywordScore = Math.round((keywordMatchPct / 100) * 15);
+
+          if (keywordMatchPct < 50) {
+            diagnostics.push({
+              severity: 'critical',
+              category: 'Keywords & Skills',
+              title: `Low Job Description Keyword Match (${keywordMatchPct}%)`,
+              detail: `Missing key terms such as: ${missingKeywords.slice(0, 6).join(', ')}.`,
+              fix: 'Naturally weave the missing role-specific tools and competencies into your Skills and Work Experience sections.'
+            });
+          } else if (keywordMatchPct < 75) {
+            diagnostics.push({
+              severity: 'warning',
+              category: 'Keywords & Skills',
+              title: `Moderate Keyword Alignment (${keywordMatchPct}%)`,
+              detail: `You matched ${matchedKeywords.length} of ${topKeywords.length} priority JD keywords.`,
+              fix: `Incorporate remaining high-value terms: ${missingKeywords.slice(0, 5).join(', ')}.`
+            });
+          } else {
+            diagnostics.push({
+              severity: 'passed',
+              category: 'Keywords & Skills',
+              title: `Strong Keyword Match (${keywordMatchPct}%)`,
+              detail: `Your resume aligns well with ${matchedKeywords.length} of ${topKeywords.length} target job keywords.`,
+              fix: ''
+            });
+          }
+        } else {
+          // No JD: evaluate hard-skill density
+          const foundHardSkills = HARD_SKILLS_DICT.filter((s) => lower.includes(s));
+          matchedKeywords = foundHardSkills;
+          keywordScore = Math.min(15, 5 + foundHardSkills.length * 2);
+          if (foundHardSkills.length < 3) {
+            diagnostics.push({
+              severity: 'warning',
+              category: 'Keywords & Skills',
+              title: 'Low Hard-Skill / Tool Density',
+              detail: 'Few technical tools or domain-specific hard skills were detected.',
+              fix: 'Add a dedicated Skills section with specific software, methodologies, and certifications — and paste a Job Description for exact keyword matching.'
+            });
+          }
+        }
+
+        // ---------- 6. STRUCTURE & READABILITY (10 pts) ----------
+        let structureScore = 10;
+        const bulletLines = lines.filter((l) => /^([-•*▪◦]|\d+\.)\s+/.test(l));
+        const hasDateRanges = /(19|20)\d{2}\s*[-–—to]+\s*((19|20)\d{2}|present|current|now)/i.test(text);
+        const longParagraphs = lines.filter((l) => l.length > 320);
+
+        if (bulletLines.length < 3) {
+          structureScore -= 4;
+          diagnostics.push({
+            severity: 'warning',
+            category: 'Structure & Readability',
+            title: 'Few or No Bullet Points Detected',
+            detail: 'Dense paragraphs are hard for recruiters to scan in 6 seconds.',
+            fix: 'Format each role using 3–5 concise bullet points starting with action verbs.'
+          });
+        }
+        if (!hasDateRanges) {
+          structureScore -= 3;
+          diagnostics.push({
+            severity: 'warning',
+            category: 'Structure & Readability',
+            title: 'Inconsistent or Missing Employment Dates',
+            detail: 'ATS timelines look for clear date ranges (e.g., "Jan 2022 – Present" or "2020 – 2022").',
+            fix: 'Ensure every role and degree has a consistent start and end date.'
+          });
+        }
+        if (longParagraphs.length > 0) {
+          structureScore -= 3;
+          diagnostics.push({
+            severity: 'warning',
+            category: 'Structure & Readability',
+            title: `Wall of Text Detected (${longParagraphs.length} long block${longParagraphs.length > 1 ? 's' : ''})`,
+            detail: 'Paragraphs exceeding 300 characters reduce readability on both ATS and mobile screens.',
+            fix: 'Break long paragraphs into crisp 1–2 line bullet points.'
+          });
+        }
+        if (structureScore === 10) {
+          diagnostics.push({
+            severity: 'passed',
+            category: 'Structure & Readability',
+            title: 'Clean Structure & Scannable Layout',
+            detail: 'Good use of bullet points, clear date ranges, and concise line lengths.',
+            fix: ''
+          });
+        }
+        structureScore = Math.max(0, Math.min(10, structureScore));
+
+        // Total Score
+        const totalScore = meta.isScannedPdf
+          ? Math.min(15, parseScore)
+          : Math.max(0, Math.min(100, parseScore + sectionScore + impactScore + toneScore + keywordScore + structureScore));
+
+        return {
+          totalScore,
+          wordCount,
+          metricsCount,
+          sectionsDetected,
+          hasJd,
+          keywordMatchPct,
+          matchedKeywords,
+          missingKeywords,
+          categories: [
+            { name: 'Parseability & Format Safety', score: parseScore, max: 20 },
+            { name: 'Contact Info & Standard Sections', score: sectionScore, max: 20 },
+            { name: 'Quantifiable Impact & Metrics', score: impactScore, max: 20 },
+            { name: 'Action Verbs & Professional Tone', score: toneScore, max: 15 },
+            { name: 'Keyword & Skills Alignment', score: keywordScore, max: 15 },
+            { name: 'Structure & Readability', score: structureScore, max: 10 },
+          ],
+          diagnostics,
+        };
+      }
+
+      // ==================== RENDER RESULTS ====================
+      function getScoreTier(score) {
+        if (score >= 85) {
+          return {
+            label: 'ATS Ready',
+            badgeClass: 'bg-emerald-100 text-emerald-800',
+            ringColor: '#10b981',
+            headline: 'Excellent! Your CV is well-optimized for ATS.',
+            subtext: 'Your formatting, structure, and impact signals are strong. Fine-tune any remaining keywords for your target role.',
+          };
+        }
+        if (score >= 70) {
+          return {
+            label: 'Good Foundation',
+            badgeClass: 'bg-indigo-100 text-indigo-800',
+            ringColor: '#4f46e5',
+            headline: 'Solid foundation — a few targeted upgrades will make it shine.',
+            subtext: 'Your resume should parse cleanly, but strengthening metrics and missing keywords will boost your interview rate.',
+          };
+        }
+        if (score >= 50) {
+          return {
+            label: 'Needs Strengthening',
+            badgeClass: 'bg-amber-100 text-amber-800',
+            ringColor: '#f59e0b',
+            headline: 'Your CV has key gaps that may hold it back in ATS rankings.',
+            subtext: 'Focus on the Critical Fixes below to add measurable achievements, stronger verbs, and missing keywords.',
+          };
+        }
+        return {
+          label: 'High Rejection Risk',
+          badgeClass: 'bg-rose-100 text-rose-800',
+          ringColor: '#e11d48',
+          headline: 'High risk of automatic ATS rejection.',
+          subtext: 'Critical formatting, section, or content issues were detected. Address the red flags below before applying.',
+        };
+      }
+
+      function renderResults(audit) {
+        state.lastAudit = audit;
+        els.resultsSection.classList.remove('hidden');
+        els.headerWipeBtn.classList.remove('hidden');
+        els.headerWipeBtn.classList.add('inline-flex');
+
+        const tier = getScoreTier(audit.totalScore);
+        const circumference = 2 * Math.PI * 52; // ~326.73
+        const offset = circumference - (audit.totalScore / 100) * circumference;
+
+        els.scoreRingCircle.style.stroke = tier.ringColor;
+        // Reset then animate
+        els.scoreRingCircle.style.strokeDashoffset = circumference;
+        requestAnimationFrame(() => {
+          els.scoreRingCircle.style.strokeDashoffset = offset;
+        });
+
+        // Animate score number
+        let current = 0;
+        const step = Math.max(1, Math.ceil(audit.totalScore / 25));
+        const timer = setInterval(() => {
+          current = Math.min(audit.totalScore, current + step);
+          els.scoreNumber.textContent = current;
+          if (current >= audit.totalScore) clearInterval(timer);
+        }, 24);
+
+        els.scoreTierBadge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${tier.badgeClass}`;
+        els.scoreTierBadge.textContent = tier.label;
+        els.scannedSourceBadge.textContent = state.sourceLabel;
+        els.scoreHeadline.textContent = tier.headline;
+        els.scoreSubtext.textContent = tier.subtext;
+
+        els.statWordCount.textContent = audit.wordCount.toLocaleString();
+        els.statMetricsCount.textContent = audit.metricsCount;
+        els.statSectionsCount.textContent = `${audit.sectionsDetected}/4`;
+        els.statKeywordMatch.textContent = audit.hasJd ? `${audit.keywordMatchPct}%` : 'Add JD';
+
+        // 6-Category Breakdown
+        els.categoryBreakdownGrid.innerHTML = audit.categories
+          .map((cat) => {
+            const pct = Math.round((cat.score / cat.max) * 100);
+            const barColor = pct >= 80 ? 'bg-emerald-500' : pct >= 55 ? 'bg-amber-500' : 'bg-rose-500';
+            return `
+              <div class="rounded-xl border border-slate-200/80 p-3.5 bg-slate-50/50">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-800 mb-2">
+                  <span>${escapeHtml(cat.name)}</span>
+                  <span class="text-slate-600">${cat.score} / ${cat.max}</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-full rounded-full ${barColor} transition-all duration-700" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        // Keyword Match Panel
+        if (audit.hasJd) {
+          els.keywordMatchSubtitle.textContent = 'Comparison of priority terms from your target Job Description against your CV.';
+          els.keywordMatchBadge.textContent = `${audit.keywordMatchPct}% Match`;
+          els.keywordMatchBadge.className =
+            audit.keywordMatchPct >= 75
+              ? 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
+              : audit.keywordMatchPct >= 50
+              ? 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800'
+              : 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+
+          const matchedHtml = audit.matchedKeywords.length
+            ? audit.matchedKeywords.map((k) => `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(k)}</span>`).join('')
+            : '<span class="text-xs text-slate-500">None matched yet.</span>';
+
+          const missingHtml = audit.missingKeywords.length
+            ? audit.missingKeywords.map((k) => `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(k)}</span>`).join('')
+            : '<span class="text-xs text-emerald-700 font-medium">All top JD keywords matched!</span>';
+
+          els.keywordMatchBody.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">Matched Keywords (${audit.matchedKeywords.length})</p>
+                <div class="flex flex-wrap gap-1.5">${matchedHtml}</div>
+              </div>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-2">Missing Keywords (${audit.missingKeywords.length})</p>
+                <div class="flex flex-wrap gap-1.5">${missingHtml}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          els.keywordMatchSubtitle.textContent = 'No Job Description was provided. Showing detected hard skills & tools.';
+          els.keywordMatchBadge.textContent = 'General Skills Check';
+          els.keywordMatchBadge.className = 'self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
+          const skillsHtml = audit.matchedKeywords.length
+            ? audit.matchedKeywords.map((k) => `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(k)}</span>`).join('')
+            : '<span class="text-xs text-slate-500">No common technical/tool keywords detected.</span>';
+          els.keywordMatchBody.innerHTML = `
+            <div class="flex flex-wrap gap-1.5 mb-3">${skillsHtml}</div>
+            <p class="text-xs text-slate-500">Tip: Expand the <strong>Target Job Description</strong> box above and re-scan to unlock exact keyword match scoring.</p>
+          `;
+        }
+
+        // Diagnostics Counts & List
+        const criticalCount = audit.diagnostics.filter((d) => d.severity === 'critical').length;
+        const warningCount = audit.diagnostics.filter((d) => d.severity === 'warning').length;
+        const passedCount = audit.diagnostics.filter((d) => d.severity === 'passed').length;
+
+        els.countCritical.textContent = criticalCount;
+        els.countWarning.textContent = warningCount;
+        els.countPassed.textContent = passedCount;
+
+        renderDiagnosticsList(state.activeDiagTab);
+
+        // Safe Raw Parser View (textContent prevents XSS)
+        els.rawParserText.textContent = state.extractedText || '(No text extracted)';
+
+        // Smooth scroll to results
+        els.resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function renderDiagnosticsList(filter) {
+        if (!state.lastAudit) return;
+        const items = state.lastAudit.diagnostics.filter((d) => filter === 'all' || d.severity === filter);
+
+        if (items.length === 0) {
+          els.diagnosticsList.innerHTML = '<p class="text-sm text-slate-500 py-4 text-center">No items in this category.</p>';
+          return;
+        }
+
+        // Sort: critical -> warning -> passed
+        const order = { critical: 0, warning: 1, passed: 2 };
+        items.sort((a, b) => order[a.severity] - order[b.severity]);
+
+        els.diagnosticsList.innerHTML = items
+          .map((d) => {
+            const palette =
+              d.severity === 'critical'
+                ? { wrap: 'bg-rose-50/70 border-rose-200', badge: 'bg-rose-100 text-rose-800', label: 'Critical Fix' }
+                : d.severity === 'warning'
+                ? { wrap: 'bg-amber-50/70 border-amber-200', badge: 'bg-amber-100 text-amber-800', label: 'Recommended' }
+                : { wrap: 'bg-emerald-50/60 border-emerald-200', badge: 'bg-emerald-100 text-emerald-800', label: 'Passed' };
+
+            return `
+              <div class="rounded-xl border p-4 ${palette.wrap}">
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${palette.badge}">${palette.label}</span>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">${escapeHtml(d.category)}</span>
+                </div>
+                <h4 class="text-sm font-bold text-slate-900">${escapeHtml(d.title)}</h4>
+                <p class="mt-1 text-xs sm:text-sm text-slate-700">${escapeHtml(d.detail)}</p>
+                ${
+                  d.fix
+                    ? `<p class="mt-2 text-xs sm:text-sm font-medium text-slate-900 bg-white/70 rounded-lg px-3 py-2 border border-slate-200/70"><span class="font-bold text-indigo-700">How to strengthen:</span> ${escapeHtml(d.fix)}</p>`
+                    : ''
+                }
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      document.querySelectorAll('.diag-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeDiagTab = btn.dataset.diagTab;
+          document.querySelectorAll('.diag-tab-btn').forEach((b) => {
+            b.classList.remove('bg-white', 'shadow-sm');
+          });
+          btn.classList.add('bg-white', 'shadow-sm');
+          renderDiagnosticsList(state.activeDiagTab);
+        });
+      });
+
+      // ==================== SCAN BUTTON HANDLER ====================
+      els.scanBtn.addEventListener('click', async () => {
+        hideInputAlert();
+        state.isScannedPdf = false;
+
+        try {
+          els.scanBtn.disabled = true;
+          els.scanBtnSpinner.classList.remove('hidden');
+          els.scanBtnArrow.classList.add('hidden');
+          els.scanBtnText.textContent = 'Analyzing Locally...';
+
+          let rawText = '';
+          if (state.activeTab === 'upload') {
+            if (!state.selectedFile) {
+              showInputAlert('No File Selected', 'Please upload a .PDF, .DOCX, or .TXT resume, or switch to the Paste Resume Text tab.', 'warning');
+              return;
+            }
+            rawText = await extractTextFromFile(state.selectedFile);
+            state.sourceLabel = state.selectedFile.name;
+
+            // Scanned / Image PDF Detection
+            const ext = (state.selectedFile.name.split('.').pop() || '').toLowerCase();
+            if (ext === 'pdf' && rawText.trim().length < 50) {
+              state.isScannedPdf = true;
+              showInputAlert(
+                'Scanned / Image PDF Detected — High ATS Rejection Risk',
+                'We could only extract fewer than 50 characters from this PDF. It appears to be a scanned image or flattened graphic, which most ATS systems automatically reject. Please upload a text-based PDF or .DOCX.',
+                'error'
+              );
+            }
+          } else {
+            rawText = els.pasteResumeTextarea.value.trim();
+            if (rawText.length < 30) {
+              showInputAlert('Resume Text Too Short', 'Please paste your full resume text (at least 30 characters) before scanning.', 'warning');
+              return;
+            }
+            state.sourceLabel = 'Pasted Resume Text';
+          }
+
+          state.extractedText = rawText;
+          const jdText = els.jdTextarea.value.trim();
+          const audit = runAtsAudit(rawText, jdText, { isScannedPdf: state.isScannedPdf });
+          renderResults(audit);
+          showToast('ATS Audit complete!', 'success');
+        } catch (err) {
+          showInputAlert('Parsing Error', err.message || 'Could not parse this file. Try saving as a standard DOCX or pasting your text.', 'error');
+        } finally {
+          els.scanBtn.disabled = false;
+          els.scanBtnSpinner.classList.add('hidden');
+          els.scanBtnArrow.classList.remove('hidden');
+          els.scanBtnText.textContent = 'Scan My CV for Free';
+        }
+      });
+
+      // ==================== WIPE DATA & DOWNLOAD REPORT ====================
+      function wipeAllData() {
+        state.selectedFile = null;
+        state.extractedText = '';
+        state.sourceLabel = '';
+        state.isScannedPdf = false;
+        state.lastAudit = null;
+        els.fileInput.value = '';
+        els.pasteResumeTextarea.value = '';
+        els.jdTextarea.value = '';
+        els.selectedFileCard.classList.add('hidden');
+        els.resultsSection.classList.add('hidden');
+        els.headerWipeBtn.classList.add('hidden');
+        els.headerWipeBtn.classList.remove('inline-flex');
+        els.rawParserText.textContent = '';
+        hideInputAlert();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('All resume data wiped from browser memory.', 'success');
+      }
+
+      els.resultsWipeBtn.addEventListener('click', wipeAllData);
+      els.headerWipeBtn.addEventListener('click', wipeAllData);
+      els.scanAnotherBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      els.downloadReportBtn.addEventListener('click', () => {
+        if (!state.lastAudit) return;
+        const a = state.lastAudit;
+        const lines = [
+          '==================================================',
+          'ClearATS — FREE ATS RESUME AUDIT REPORT',
+          '==================================================',
+          `Source: ${state.sourceLabel}`,
+          `Overall ATS Score: ${a.totalScore} / 100 (${getScoreTier(a.totalScore).label})`,
+          `Word Count: ${a.wordCount} | Metrics Found: ${a.metricsCount} | Sections: ${a.sectionsDetected}/4`,
+          a.hasJd ? `JD Keyword Match: ${a.keywordMatchPct}%` : 'JD Keyword Match: Not Provided',
+          '',
+          '--- 6-CATEGORY BREAKDOWN ---',
+          ...a.categories.map((c) => `- ${c.name}: ${c.score}/${c.max}`),
+          '',
+          '--- WHERE TO STRENGTHEN ---',
+          ...a.diagnostics
+            .filter((d) => d.severity !== 'passed')
+            .map((d) => `[${d.severity.toUpperCase()}] ${d.title}\n  Issue: ${d.detail}\n  Fix: ${d.fix}`),
+          '',
+          'Generated locally in your browser by ClearATS.',
+        ];
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'ClearATS-Resume-Audit.txt';
+        link.click();
+        URL.revokeObjectURL(url);
+        showToast('Audit report downloaded!', 'success');
+      });
+
+      // ==================== PREMIUM MODAL & LEAD CAPTURE ====================
+      function openPremiumModal() {
+        els.premiumLeadForm.classList.remove('hidden');
+        els.premiumLeadSuccess.classList.add('hidden');
+        els.premiumModal.classList.remove('hidden');
+      }
+
+      function closePremiumModal() {
+        els.premiumModal.classList.add('hidden');
+      }
+
+      els.openPremiumModalBtn.addEventListener('click', openPremiumModal);
+      els.headerUpgradeBtn.addEventListener('click', openPremiumModal);
+      els.closePremiumModalBtn.addEventListener('click', closePremiumModal);
+      els.premiumModal.addEventListener('click', (e) => {
+        if (e.target === els.premiumModal) closePremiumModal();
+      });
+
+      let latestLeadSummary = '';
+
+      els.premiumLeadForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = els.leadName.value.trim();
+        const role = els.leadRole.value.trim();
+        const contact = els.leadContact.value.trim();
+        const notes = els.leadNotes.value.trim();
+
+        const scoreText = state.lastAudit ? `${state.lastAudit.totalScore}/100 (${getScoreTier(state.lastAudit.totalScore).label})` : 'Not scanned yet';
+        const topWeaknesses = state.lastAudit
+          ? state.lastAudit.diagnostics
+              .filter((d) => d.severity !== 'passed')
+              .slice(0, 3)
+              .map((d, i) => `${i + 1}. ${d.title}`)
+              .join('\n')
+          : 'N/A';
+
+        latestLeadSummary = [
+          'Hi ClearATS Team, I would like to request Premium CV Tailoring:',
+          '',
+          `Name: ${name}`,
+          `Target Role: ${role}`,
+          `Contact: ${contact}`,
+          `Current ATS Score: ${scoreText}`,
+          `Top Weaknesses Detected:\n${topWeaknesses}`,
+          notes ? `Notes / Job Link: ${notes}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        els.leadSummaryPreview.textContent = latestLeadSummary;
+        els.sendWhatsappLink.href = `https://wa.me/${OWNER_CONFIG.whatsappNumber}?text=${encodeURIComponent(latestLeadSummary)}`;
+        els.sendEmailLink.href = `mailto:${OWNER_CONFIG.email}?subject=${encodeURIComponent(`Premium CV Tailoring Request - ${name}`)}&body=${encodeURIComponent(latestLeadSummary)}`;
+
+        els.premiumLeadForm.classList.add('hidden');
+        els.premiumLeadSuccess.classList.remove('hidden');
+      });
+
+      els.copyLeadBtn.addEventListener('click', () => {
+        const temp = document.createElement('textarea');
+        temp.value = latestLeadSummary;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast('Request details copied to clipboard!', 'success');
+        } catch {
+          showToast('Could not copy automatically. Please select and copy the text above.', 'error');
+        }
+        document.body.removeChild(temp);
+      });
+    })();
+  </script>
+</body>
+</html>
